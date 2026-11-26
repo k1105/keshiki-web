@@ -761,6 +761,8 @@ export type VesselCanvasProps = {
   still?: boolean;
   /** 止め絵の向き (度)。深度画像の撮影角度 (lib/depth.ts) と同じ向きの yaw。still のときだけ使う */
   stillYaw?: number;
+  /** 回りはじめの向き (度)。stillYaw と同じ向きの yaw。still でないとき、最初のカメラ位置にだけ使う */
+  startYaw?: number;
   /** 床の影を付けるか (既定 true)。かたちの一覧のように小さく数多く並べるときは false */
   shadow?: boolean;
   /** 器の代わりに出す記号。"question" は ? (かたちの一覧の一筆書きの入口) */
@@ -785,11 +787,13 @@ export default function VesselCanvas({
   onPosed,
   still = false,
   stillYaw = 0,
+  startYaw = 0,
   shadow = true,
   glyph,
 }: VesselCanvasProps) {
   // 止め絵はカメラを回せないので、最初から stillYaw の向きに置く (PoseRig と同じく器ではなくカメラを逆に回す)
-  const theta = still ? (-stillYaw * Math.PI) / 180 : 0;
+  // 回る器は startYaw の向きから回りはじめる
+  const theta = (-(still ? stillYaw : startYaw) * Math.PI) / 180;
   const cameraPosition: [number, number, number] = [
     4.6 * Math.sin(theta),
     0.7,

@@ -7,6 +7,8 @@ const SIZE = 320;
 const CX = SIZE / 2;
 const CY = SIZE / 2;
 const MAX_RADIUS = CX - 18;
+// プレビュー (ツールチップ) の中心を載せる円の半径。円盤の縁のすぐ外に収まる距離
+const TOOLTIP_RADIUS = CX + 58;
 
 type Filter = "all" | "light" | "medium" | "dark";
 
@@ -198,8 +200,16 @@ export default function ColorWheel({
     function updateTooltip(point: WheelPoint | null) {
       if (!tooltip) return;
       if (point) {
-        tooltip.style.left = `${(point.projX / SIZE) * 100}%`;
-        tooltip.style.top = `${((point.projY - 18) / SIZE) * 100}%`;
+        // プレビューは点のそばに出さず、円盤の外周 (同心円上) に拘束する。
+        // 中心から見た点の方向へ出すので、カーソルや周りの点に重ならない
+        const dx = point.projX - CX;
+        const dy = point.projY - CY;
+        const dist = Math.hypot(dx, dy);
+        // 中心ちょうどの点は方向が決まらないので真上に出す
+        const ux = dist < 1 ? 0 : dx / dist;
+        const uy = dist < 1 ? -1 : dy / dist;
+        tooltip.style.left = `${((CX + ux * TOOLTIP_RADIUS) / SIZE) * 100}%`;
+        tooltip.style.top = `${((CY + uy * TOOLTIP_RADIUS) / SIZE) * 100}%`;
         tooltip.classList.add("active");
         const swatch = tooltip.querySelector<HTMLElement>(".tooltip-swatch");
         if (swatch) swatch.style.backgroundColor = point.color.hex;

@@ -61,6 +61,8 @@ const CAND_ZOOM = 0.72;
 const GLAZE_CHECK_HINT_MS = 2500;
 // かたちの一覧: マスの中の器の大きさと色 (素焼きの色)
 const THUMB_ZOOM = 0.72;
+// かたちの一覧の器が回りはじめる向き (度)。正面から回転方向に 225° 進んだところから始める
+const THUMB_START_YAW = 225;
 const THUMB_HEX = "#ecdcc4";
 
 type CellKey =
@@ -277,6 +279,8 @@ export default function Home() {
     setSelectedCell("surprise");
     setShapeChosen(true);
     setSketchOpen(false);
+    // 一筆書きは OK が決定を兼ねる。9 マスには戻らず、そのまま Step 2 へ進む
+    setStep(2);
   };
 
   const toggleGlazePick = (code: string) => {
@@ -585,6 +589,7 @@ export default function Home() {
                           lowPoly
                           shadow={false}
                           autoRotate={cell.key !== "surprise"}
+                          startYaw={cell.key === "surprise" ? 0 : THUMB_START_YAW}
                           autoRotateSpeed={ROTATE_SPEED}
                         />
                       </button>

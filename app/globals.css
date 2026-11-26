@@ -376,7 +376,7 @@ button.rnav-item:hover,
   position: absolute;
   left: 0;
   top: 0;
-  transform: translate(-50%, -100%);
+  transform: translate(-50%, -50%);
   padding: calc(var(--px) * 6);
   background: rgba(255, 255, 255, 0.92);
   pointer-events: none;
@@ -418,7 +418,8 @@ button.rnav-item:hover,
 .tab-panel .sub-hint { margin-top: calc(var(--px) * 14); }
 .tab-panel .sub-hint + .btn { margin-top: calc(var(--px) * 10); }
 
-/* Inspiration タブ: 罫線 (白細ケイ線) つきの入力欄。行送りは罫線の間隔と同じ */
+/* Inspiration タブ: 罫線 (白細ケイ線) つきの入力欄。行送りは罫線の間隔と同じ。
+   欄の高さ 405 を 5 行 (行送り 81) に分ける */
 .words-wrap {
   position: absolute;
   left: calc(var(--px) * 31);
@@ -434,8 +435,8 @@ button.rnav-item:hover,
   padding: 0;
   font-family: var(--font-text);
   font-weight: 500;
-  font-size: calc(var(--px) * 13);
-  line-height: calc(var(--px) * 45);
+  font-size: calc(var(--px) * 26);
+  line-height: calc(var(--px) * 81);
 }
 .words {
   display: block;
@@ -448,10 +449,10 @@ button.rnav-item:hover,
   background-color: transparent;
   background-image: linear-gradient(
     to bottom,
-    transparent calc(var(--px) * 44),
-    var(--line) calc(var(--px) * 44)
+    transparent calc(var(--px) * 80),
+    var(--line) calc(var(--px) * 80)
   );
-  background-size: 100% calc(var(--px) * 45);
+  background-size: 100% calc(var(--px) * 81);
   background-attachment: local;
   user-select: text;
 }
@@ -460,7 +461,6 @@ button.rnav-item:hover,
 /* 未入力のときの案内。1 行目は基本文字色、2 行目 (例文) はサンプルテキストの色 */
 .words-placeholder {
   pointer-events: none;
-  white-space: nowrap;
 }
 .words-placeholder span { display: block; }
 .words-placeholder .is-example { color: var(--sub); }
@@ -651,6 +651,19 @@ button.rnav-item:hover,
   letter-spacing: 0.03em;
   font-variant-numeric: tabular-nums;
   color: #ec86b0;
+}
+/* 温度が上がり切ってしばらくたつと、タイトル画面の文字が現れるとき (titleIn) の逆で、
+   1 文字ずつばらばらの順にぼけて消える (順番は FiringPanel TEMP_OUT_ORDER)。場所は空けたままにする */
+.firing-temp.is-leaving span {
+  display: inline-block;
+  animation: tempOut 0.7s ease-in both;
+}
+@keyframes tempOut {
+  from { opacity: 1; filter: blur(0); }
+  to { opacity: 0; filter: blur(calc(var(--px) * 6)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .firing-temp.is-leaving span { animation: none; opacity: 0; }
 }
 /* 生成途中の絵は、窯の中の器の影として見せる。ローポリの器 (.viewer.is-firing) と同じ
    ぼかし + 乗算から始め、生成が進む (--clarity 0 → 1) につれて少しずつ輪郭と明るさが出る */
@@ -1016,11 +1029,9 @@ button.rnav-item:hover,
   mix-blend-mode: multiply;
 }
 .glaze-modal {
-  position: absolute;
-  left: calc(var(--px) * 360);
-  top: calc(var(--px) * 134);
-  width: calc(var(--px) * 1200);
-  height: calc(var(--px) * 810);
+  /* 画面幅の 90% を使い、上下にも左右と同じ余白 (5vw) をとる */
+  position: fixed;
+  inset: 5vw;
   z-index: 20;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
@@ -1052,8 +1063,8 @@ button.rnav-item:hover,
 }
 .glaze-modal-body {
   display: grid;
-  grid-template-columns: calc(var(--px) * 600) calc(var(--px) * 400);
-  justify-content: space-between;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  column-gap: calc(var(--px) * 60);
   min-height: 0;
   padding: 0 calc(var(--px) * 40) 0 calc(var(--px) * 31);
 }
@@ -1070,28 +1081,29 @@ button.rnav-item:hover,
 .glaze-cat {
   display: grid;
   grid-template-columns: calc(var(--px) * 54) minmax(0, 1fr);
-  margin-bottom: calc(var(--px) * 16);
+  margin-bottom: calc(var(--px) * 20);
 }
 .glaze-cat-h {
   font-size: calc(var(--px) * 10.5);
-  line-height: calc(var(--px) * 21);
+  line-height: calc(var(--px) * 30);
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: calc(var(--px) * 7) calc(var(--px) * 8);
+  gap: calc(var(--px) * 9) calc(var(--px) * 10);
 }
+/* 文字の大きさは右の候補 (.glaze-cand) の項目名とそろえる */
 .chip {
-  min-width: calc(var(--px) * 64);
-  height: calc(var(--px) * 21);
-  padding: 0 calc(var(--px) * 14);
+  min-width: calc(var(--px) * 90);
+  height: calc(var(--px) * 30);
+  padding: 0 calc(var(--px) * 18);
   text-align: center;
-  border-radius: calc(var(--px) * 11);
+  border-radius: calc(var(--px) * 15);
   background: var(--btn);
-  font-size: calc(var(--px) * 10.5);
-  line-height: calc(var(--px) * 21);
+  font-size: calc(var(--px) * 15);
+  line-height: calc(var(--px) * 30);
   letter-spacing: 0.04em;
   white-space: nowrap;
   transition: background 0.15s ease, color 0.15s ease;
@@ -1107,7 +1119,8 @@ button.rnav-item:hover,
   align-items: center;
   gap: calc(var(--px) * 22);
   width: 100%;
-  height: calc(var(--px) * 32);
+  min-height: calc(var(--px) * 32);
+  padding: calc(var(--px) * 6) 0;
   font-size: calc(var(--px) * 15);
   line-height: calc(var(--px) * 20);
   letter-spacing: 0.06em;
@@ -1128,12 +1141,10 @@ button.rnav-item:hover,
     transparent 6px
   );
 }
+/* 長い組み合わせ名は省略せず、折り返してすべて見せる */
 .glaze-cand-names {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .glaze-cand-count {
   flex: none;

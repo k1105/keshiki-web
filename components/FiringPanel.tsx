@@ -75,28 +75,63 @@ const SEGER_LABEL: Record<keyof SegerV5, string> = {
 };
 const SEGER_ORDER = Object.keys(SEGER_LABEL) as (keyof SegerV5)[];
 
+// 温度が上がり切ってから TEMP_HOLD_MS たったら、温度の表示はタイトル画面の文字と同じように
+// 1 文字ずつばらばらの順にぼけて消える (globals.css .firing-temp.is-leaving)。
+// 消える順番は TEMP_OUT_ORDER のうち文字数に収まるものを前から使う
+const TEMP_HOLD_MS = 5_000;
+const TEMP_OUT_ORDER = [3, 0, 5, 1, 4, 2, 6];
+const TEMP_OUT_STAGGER_S = 0.09;
+
 /** 焼成温度のカウンター。毎フレーム再描画しないよう DOM に直接書く */
 function TempCounter({ target, startedAt }: { target: number | null; startedAt: number }) {
   const ref = useRef<HTMLSpanElement>(null);
+  // 消えはじめた焼成 (目標温度と開始時刻の組)。別の焼成・別の目標になったら表示は自動で戻る
+  const runId = `${target}:${startedAt}`;
+  const [leftRun, setLeftRun] = useState<string | null>(null);
+  const leaving = leftRun === runId;
   useEffect(() => {
     const goal = target ?? PROVISIONAL_TEMP;
     let raf = 0;
+    let holdTimer: ReturnType<typeof setTimeout> | null = null;
     const tick = () => {
       const f = Math.min(1, (Date.now() - startedAt) / TEMP_RISE_MS);
       const eased = 1 - Math.pow(1 - f, 2.2);
       if (ref.current) ref.current.textContent = String(Math.round(goal * eased));
       // 背景は温度と同じ進みで黒 → 赤になる (globals.css .backdrop-firing::after)
       document.documentElement.style.setProperty("--heat", eased.toFixed(3));
-      if (f < 1) raf = requestAnimationFrame(tick);
+      if (f < 1) {
+        raf = requestAnimationFrame(tick);
+      } else if (target !== null) {
+        // 本来の焼成温度まで上がり切った。仮の目標 (レシピ待ち) のうちは消さない
+        holdTimer = setTimeout(() => setLeftRun(`${target}:${startedAt}`), TEMP_HOLD_MS);
+      }
     };
     tick();
     return () => {
       cancelAnimationFrame(raf);
+      if (holdTimer) clearTimeout(holdTimer);
       document.documentElement.style.removeProperty("--heat");
     };
   }, [target, startedAt]);
+
+  if (leaving) {
+    const chars = `${target}°C`.split("");
+    const order = TEMP_OUT_ORDER.filter((n) => n < chars.length);
+    return (
+      <div key="out" className="firing-temp is-leaving" aria-hidden="true">
+        {chars.map((ch, i) => (
+          <span
+            key={i}
+            style={{ animationDelay: `${Math.max(0, order.indexOf(i)) * TEMP_OUT_STAGGER_S}s` }}
+          >
+            {ch}
+          </span>
+        ))}
+      </div>
+    );
+  }
   return (
-    <div className="firing-temp">
+    <div key="count" className="firing-temp">
       <span ref={ref}>0</span>°C
     </div>
   );
