@@ -48,11 +48,13 @@ export const DEFAULT_CAPTURE_ANGLE: CaptureAngle = {
  * ?debug=capture のデバッガーで決めた値 (角度を JSON でコピー) をここに書き戻す。無い形は DEFAULT_CAPTURE_ANGLE
  */
 const CAPTURE_ANGLE_BY_SHAPE: Partial<Record<VesselShape, CaptureAngle>> = {
+  vase: { yaw: 0, pitch: 8.7, zoom: 0.7 },
   haniwa: { yaw: -92, pitch: 8.7 },
-  plate: { yaw: -92, pitch: 17.5 },
+  plate: { yaw: -150, pitch: 25.5, zoom: 0.7 },
   handbag: { yaw: -112, pitch: 17.5 },
-  teapot: { yaw: -157, pitch: 30 },
-  flower: { yaw: -157, pitch: 30 },
+  teapot: { yaw: -150, pitch: 25.5, zoom: 0.7 },
+  flower: { yaw: -80, pitch: 16, zoom: 0.8 },
+  custom: { yaw: -80, pitch: 11.5, zoom: 0.67 },
   cat: { yaw: -90, pitch: 14.5 },
 };
 
@@ -157,8 +159,10 @@ export function buildVesselGroup(
     add(new THREE.CylinderGeometry(0.32, 0.34, 0.12, 48, 1, true), [0, 0.05, 0]);
   }
   if (shape === "teapot") {
-    add(new THREE.SphereGeometry(0.45, 32, 16), [0, 1.3, 0], [0, 0, 0], [1, 0.35, 1]);
-    add(new THREE.SphereGeometry(0.1, 16, 12), [0, 1.52, 0]);
+    // 蓋: 口 (半径 0.42) より少し大きく、縁に載せて浮かせる。
+    // 蓋の縁が胴の肩から張り出して段になり、深度画像に合わせ目が出る
+    add(new THREE.SphereGeometry(0.45, 32, 16), [0, 1.35, 0], [0, 0, 0], [1, 0.35, 1]);
+    add(new THREE.SphereGeometry(0.1, 16, 12), [0, 1.57, 0]);
     add(new THREE.CylinderGeometry(0.07, 0.15, 0.75, 20), [1.05, 0.85, 0], [0, 0, -0.9]);
     add(new THREE.TorusGeometry(0.32, 0.06, 16, 36), [-1.05, 0.75, 0], [0, 0, 0.2]);
   }

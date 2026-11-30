@@ -426,13 +426,14 @@ function Vessel({
 
       {shape === "teapot" && (
         <>
-          {/* 蓋 */}
-          <mesh position={[0, 1.3, 0]} scale={[1, 0.35, 1]}>
+          {/* 蓋: 口 (半径 0.42) より少し大きく、縁に載せて浮かせる。
+              蓋の縁が胴の肩から張り出して段になり、深度画像に合わせ目が出る */}
+          <mesh position={[0, 1.35, 0]} scale={[1, 0.35, 1]}>
             <sphereGeometry args={[0.45, seg.sphW, seg.sphH]} />
             <GlazeMaterial {...mat} />
           </mesh>
           {/* つまみ */}
-          <mesh position={[0, 1.52, 0]}>
+          <mesh position={[0, 1.57, 0]}>
             <sphereGeometry args={[0.1, lowPoly ? 5 : 16, lowPoly ? 3 : 12]} />
             <GlazeMaterial {...mat} />
           </mesh>

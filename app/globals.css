@@ -96,6 +96,17 @@ button:focus-visible, textarea:focus-visible, input:focus-visible {
   background: #a31440 url("/bg/firing.jpg") center / cover no-repeat;
 }
 .backdrop.is-firing .backdrop-firing { opacity: 1; }
+/* 冷却の背景 (docs/1115_Glaiz_web_BG.pdf から書き出した public/bg/cooling.jpg)。
+   温度が上がり切ると FiringPanel が --cool を 1 にし、赤い背景の上に全面でゆっくり重なる。
+   生成結果が出るまでこの絵のまま */
+.backdrop-firing::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #2a3148 url("/bg/cooling.jpg") center / cover no-repeat;
+  opacity: var(--cool, 0);
+  transition: opacity 6s ease;
+}
 /* 焼成の熱。--heat (0 → 1, FiringPanel の温度カウンターが更新) が低いうちは黒く覆い、温度が上がるにつれて赤が出てくる */
 .backdrop-firing::after {
   content: "";

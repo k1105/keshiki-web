@@ -101,7 +101,11 @@ function TempCounter({ target, startedAt }: { target: number | null; startedAt: 
       document.documentElement.style.setProperty("--heat", eased.toFixed(3));
       if (f < 1) {
         raf = requestAnimationFrame(tick);
-      } else if (target !== null) {
+        return;
+      }
+      // 温度が上がり切ったら冷却に入る。背景を冷却の絵に変える (globals.css .backdrop-firing::before)
+      document.documentElement.style.setProperty("--cool", "1");
+      if (target !== null) {
         // 本来の焼成温度まで上がり切った。仮の目標 (レシピ待ち) のうちは消さない
         holdTimer = setTimeout(() => setLeftRun(`${target}:${startedAt}`), TEMP_HOLD_MS);
       }
@@ -111,6 +115,7 @@ function TempCounter({ target, startedAt }: { target: number | null; startedAt: 
       cancelAnimationFrame(raf);
       if (holdTimer) clearTimeout(holdTimer);
       document.documentElement.style.removeProperty("--heat");
+      document.documentElement.style.removeProperty("--cool");
     };
   }, [target, startedAt]);
 
