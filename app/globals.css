@@ -97,7 +97,7 @@ button:focus-visible, textarea:focus-visible, input:focus-visible {
 }
 .backdrop.is-firing .backdrop-firing { opacity: 1; }
 /* 冷却の背景 (docs/1115_Glaiz_web_BG.pdf から書き出した public/bg/cooling.jpg)。
-   温度が上がり切ると FiringPanel が --cool を 1 にし、赤い背景の上に全面でゆっくり重なる。
+   温度の表示が消え終わると FiringPanel が --cool を 1 にし (見出しは Cooling... になる)、赤い背景の上に全面でゆっくり重なる。
    生成結果が出るまでこの絵のまま */
 .backdrop-firing::before {
   content: "";
@@ -367,22 +367,6 @@ button.rnav-item:hover,
   border-radius: 50%;
   background: rgba(240, 236, 240, 0.86);
 }
-.wheel-filter {
-  position: absolute;
-  font-family: var(--font-latin);
-  font-weight: 400;
-  font-size: calc(var(--px) * 17);
-  line-height: calc(var(--px) * 22);
-  letter-spacing: 0.03em;
-  white-space: nowrap;
-}
-.wheel-filter:hover,
-.wheel-filter.active { color: var(--pink); }
-.wheel-filter.is-light { top: calc(var(--px) * 10); left: 50%; transform: translateX(-50%); }
-.wheel-filter.is-dark { bottom: calc(var(--px) * 6); left: 50%; transform: translateX(-50%); }
-.wheel-filter.is-all { left: calc(var(--px) * 14); top: 50%; transform: translateY(-50%); }
-.wheel-filter.is-medium { right: calc(var(--px) * 10); top: 50%; transform: translateY(-50%); }
-
 .color-tooltip {
   position: absolute;
   left: 0;
@@ -653,6 +637,16 @@ button.rnav-item:hover,
   color: #fff;
   animation: firingBlink 1.6s ease-in-out infinite alternate;
 }
+/* 冷却に入ったときの見出し (Cooling...)。ゆっくり現れてから、Firing... と同じ明滅に移る */
+.firing-title.is-cooling {
+  animation:
+    coolingIn 1.6s ease both,
+    firingBlink 1.6s ease-in-out 1.6s infinite alternate;
+}
+@keyframes coolingIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 .firing-temp {
   font-family: var(--font-latin);
   font-weight: 400;
@@ -709,24 +703,29 @@ button.rnav-item:hover,
   to { opacity: 1; }
 }
 /* 窯の熱の明かり。温度 (--heat 0 → 1) とともに明るくなる (明滅はしない)。
-   器の手前に重ねて、器を窯の中に沈める。中心はパネル (= ステージ) の中央 */
+   器の手前に重ねて、器を窯の中に沈める。中心はパネル (= ステージ) の中央。
+   明かりの下端はステージの下にはみ出すので、枠をステージの高さの 120% まで下に伸ばして、
+   ステージの下端で切れた境界が見えないようにする (下の楕円の % はこの枠が基準) */
 .firing-glow {
   position: absolute;
-  inset: 0;
+  inset: 0 0 -20% 0;
   z-index: 2;
   pointer-events: none;
   mix-blend-mode: screen;
   opacity: var(--heat, 0);
 }
+/* 冷却に入ったら (--cool 1) 明かりを消す */
 .firing-glow::before,
 .firing-glow::after {
   content: "";
   position: absolute;
   inset: 0;
+  opacity: calc(1 - var(--cool, 0));
+  transition: opacity 3s ease;
 }
 .firing-glow::before {
   background: radial-gradient(
-    ellipse 34% 52% at 50% 56%,
+    ellipse 34% 43.33% at 50% 46.67%,
     rgba(255, 168, 84, 0.5) 0%,
     rgba(250, 92, 48, 0.24) 46%,
     transparent 100%
@@ -734,7 +733,7 @@ button.rnav-item:hover,
 }
 .firing-glow::after {
   background: radial-gradient(
-    ellipse 22% 34% at 50% 62%,
+    ellipse 22% 28.33% at 50% 51.67%,
     rgba(255, 214, 150, 0.38) 0%,
     rgba(255, 140, 70, 0.14) 52%,
     transparent 100%

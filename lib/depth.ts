@@ -50,7 +50,9 @@ export const DEFAULT_CAPTURE_ANGLE: CaptureAngle = {
 const CAPTURE_ANGLE_BY_SHAPE: Partial<Record<VesselShape, CaptureAngle>> = {
   vase: { yaw: 0, pitch: 8.7, zoom: 0.7 },
   haniwa: { yaw: -92, pitch: 8.7 },
-  plate: { yaw: -150, pitch: 25.5, zoom: 0.7 },
+  // 皿は俯角を spec の検証済み (約 13°) に収める。25.5° では見込みが中間調の平らな楕円になり
+  // (器内 std 27.6)、床の輪と解釈されて、その上に壺が描かれた (docs/1201.pptx)。13° で std 45.6
+  plate: { yaw: -150, pitch: 13, zoom: 0.9 },
   handbag: { yaw: -112, pitch: 17.5 },
   teapot: { yaw: -150, pitch: 25.5, zoom: 0.7 },
   flower: { yaw: -80, pitch: 16, zoom: 0.8 },
@@ -159,10 +161,16 @@ export function buildVesselGroup(
     add(new THREE.CylinderGeometry(0.32, 0.34, 0.12, 48, 1, true), [0, 0.05, 0]);
   }
   if (shape === "teapot") {
-    // 蓋: 口 (半径 0.42) より少し大きく、縁に載せて浮かせる。
-    // 蓋の縁が胴の肩から張り出して段になり、深度画像に合わせ目が出る
-    add(new THREE.SphereGeometry(0.45, 32, 16), [0, 1.35, 0], [0, 0, 0], [1, 0.35, 1]);
-    add(new THREE.SphereGeometry(0.1, 16, 12), [0, 1.57, 0]);
+    // 蓋受け: 口 (半径 0.5) の内側を深く下げて、蓋の周りに細い溝を作る (深度画像に合わせ目を出すため)
+    add(
+      new THREE.LatheGeometry(
+        [new THREE.Vector2(0, 1.125), new THREE.Vector2(0.5, 1.125), new THREE.Vector2(0.5, 1.275)],
+        64
+      )
+    );
+    // 蓋
+    add(new THREE.SphereGeometry(0.45, 32, 16), [0, 1.3, 0], [0, 0, 0], [1, 0.35, 1]);
+    add(new THREE.SphereGeometry(0.1, 16, 12), [0, 1.52, 0]);
     add(new THREE.CylinderGeometry(0.07, 0.15, 0.75, 20), [1.05, 0.85, 0], [0, 0, -0.9]);
     add(new THREE.TorusGeometry(0.32, 0.06, 16, 36), [-1.05, 0.75, 0], [0, 0, 0.2]);
   }

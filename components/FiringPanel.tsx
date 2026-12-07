@@ -77,22 +77,41 @@ const SEGER_ORDER = Object.keys(SEGER_LABEL) as (keyof SegerV5)[];
 
 // 温度が上がり切ってから TEMP_HOLD_MS たったら、温度の表示はタイトル画面の文字と同じように
 // 1 文字ずつばらばらの順にぼけて消える (globals.css .firing-temp.is-leaving)。
-// 消える順番は TEMP_OUT_ORDER のうち文字数に収まるものを前から使う
-const TEMP_HOLD_MS = 5_000;
+// 消える順番は TEMP_OUT_ORDER のうち文字数に収まるものを前から使う。
+// 消え終わったら冷却に入る (docs/1201.pptx): 見出しを Cooling... に変え、背景を冷却の絵に変えはじめ、
+// 窯の明かりを消す
+const TEMP_HOLD_MS = 2_000;
 const TEMP_OUT_ORDER = [3, 0, 5, 1, 4, 2, 6];
 const TEMP_OUT_STAGGER_S = 0.09;
+// 1 文字が消えるのにかかる時間 (globals.css tempOut の長さ)
+const TEMP_OUT_MS = 700;
 
-/** 焼成温度のカウンター。毎フレーム再描画しないよう DOM に直接書く */
-function TempCounter({ target, startedAt }: { target: number | null; startedAt: number }) {
+/**
+ * 焼成中の見出し (Firing... → Cooling...) と焼成温度のカウンター。
+ * カウンターは毎フレーム再描画しないよう DOM に直接書く
+ */
+function FiringReadout({
+  title,
+  coolingTitle,
+  target,
+  startedAt,
+}: {
+  title: string;
+  coolingTitle: string;
+  target: number | null;
+  startedAt: number;
+}) {
   const ref = useRef<HTMLSpanElement>(null);
-  // 消えはじめた焼成 (目標温度と開始時刻の組)。別の焼成・別の目標になったら表示は自動で戻る
+  // 温度が消えはじめた焼成 (目標温度と開始時刻の組) と、冷却に入ったか。
+  // 別の焼成・別の目標になったら表示は自動で戻る
   const runId = `${target}:${startedAt}`;
-  const [leftRun, setLeftRun] = useState<string | null>(null);
-  const leaving = leftRun === runId;
+  const [left, setLeft] = useState<{ run: string; cooling: boolean } | null>(null);
+  const leaving = left?.run === runId;
+  const cooling = leaving && left.cooling;
   useEffect(() => {
     const goal = target ?? PROVISIONAL_TEMP;
     let raf = 0;
-    let holdTimer: ReturnType<typeof setTimeout> | null = null;
+    const timers: ReturnType<typeof setTimeout>[] = [];
     const tick = () => {
       const f = Math.min(1, (Date.now() - startedAt) / TEMP_RISE_MS);
       const eased = 1 - Math.pow(1 - f, 2.2);
@@ -103,42 +122,57 @@ function TempCounter({ target, startedAt }: { target: number | null; startedAt: 
         raf = requestAnimationFrame(tick);
         return;
       }
-      // 温度が上がり切ったら冷却に入る。背景を冷却の絵に変える (globals.css .backdrop-firing::before)
-      document.documentElement.style.setProperty("--cool", "1");
-      if (target !== null) {
-        // 本来の焼成温度まで上がり切った。仮の目標 (レシピ待ち) のうちは消さない
-        holdTimer = setTimeout(() => setLeftRun(`${target}:${startedAt}`), TEMP_HOLD_MS);
-      }
+      // 仮の目標 (レシピ待ち) のうちは温度を消さず、冷却にも入らない
+      if (target === null) return;
+      // 本来の焼成温度 (最高温度) まで上がり切った。少し置いて温度の表示を消し、消え終わったら冷却に入る
+      const run = `${target}:${startedAt}`;
+      const chars = Math.min(`${target}°C`.length, TEMP_OUT_ORDER.length);
+      const outMs = TEMP_OUT_MS + (chars - 1) * TEMP_OUT_STAGGER_S * 1000;
+      timers.push(setTimeout(() => setLeft({ run, cooling: false }), TEMP_HOLD_MS));
+      timers.push(
+        setTimeout(() => {
+          setLeft({ run, cooling: true });
+          // 背景を冷却の絵に変え (globals.css .backdrop-firing::before)、窯の明かりを消す (.firing-glow)
+          document.documentElement.style.setProperty("--cool", "1");
+        }, TEMP_HOLD_MS + outMs)
+      );
     };
     tick();
     return () => {
       cancelAnimationFrame(raf);
-      if (holdTimer) clearTimeout(holdTimer);
+      timers.forEach(clearTimeout);
       document.documentElement.style.removeProperty("--heat");
       document.documentElement.style.removeProperty("--cool");
     };
   }, [target, startedAt]);
 
-  if (leaving) {
-    const chars = `${target}°C`.split("");
-    const order = TEMP_OUT_ORDER.filter((n) => n < chars.length);
-    return (
-      <div key="out" className="firing-temp is-leaving" aria-hidden="true">
-        {chars.map((ch, i) => (
-          <span
-            key={i}
-            style={{ animationDelay: `${Math.max(0, order.indexOf(i)) * TEMP_OUT_STAGGER_S}s` }}
-          >
-            {ch}
-          </span>
-        ))}
-      </div>
-    );
-  }
+  const chars = leaving ? `${target}°C`.split("") : [];
+  const order = TEMP_OUT_ORDER.filter((n) => n < chars.length);
   return (
-    <div key="count" className="firing-temp">
-      <span ref={ref}>0</span>°C
-    </div>
+    <>
+      <div
+        key={cooling ? "cooling" : "firing"}
+        className={`firing-title ${cooling ? "is-cooling" : ""}`}
+      >
+        {cooling ? coolingTitle : title}
+      </div>
+      {leaving ? (
+        <div key="out" className="firing-temp is-leaving" aria-hidden="true">
+          {chars.map((ch, i) => (
+            <span
+              key={i}
+              style={{ animationDelay: `${Math.max(0, order.indexOf(i)) * TEMP_OUT_STAGGER_S}s` }}
+            >
+              {ch}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <div key="count" className="firing-temp">
+          <span ref={ref}>0</span>°C
+        </div>
+      )}
+    </>
   );
 }
 
@@ -522,8 +556,9 @@ export default function FiringPanel({
         {/* 窯の熱の明かり。粒が届いたら粒 (VesselCanvas) をそのまま見せるので、それまで */}
         {!progress.points && <div className="firing-glow" aria-hidden="true" />}
         <div className="firing-label" role="status">
-          <div className="firing-title">{t.firing}</div>
-          <TempCounter
+          <FiringReadout
+            title={t.firing}
+            coolingTitle={t.cooling}
             target={recipe?.temp ?? uiRef.current.recipeTemp ?? null}
             startedAt={progress.startedAt}
           />

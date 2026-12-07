@@ -41,6 +41,12 @@ const CANVAS_STYLE: React.CSSProperties = {
 };
 
 // 焼成前のローポリ表示: 回転体の分割数を極端に落とし、フラットシェーディングで面を立たせる
+// 急須の蓋受け (蓋の周りの溝) の断面。lib/depth.ts の buildVesselGroup と同じ値にすること
+const TEAPOT_GALLERY_POINTS = [
+  new THREE.Vector2(0, 1.125),
+  new THREE.Vector2(0.5, 1.125),
+  new THREE.Vector2(0.5, 1.275),
+];
 const LOW_POLY_RADIAL = 7; // 周方向の分割数（通常 64）
 const LOW_POLY_PROFILE = 8; // 断面の分割数（通常 48）
 // 一筆書きの形は上の分割数だと曲線が単調に見えるので、少し細かくする
@@ -426,14 +432,19 @@ function Vessel({
 
       {shape === "teapot" && (
         <>
-          {/* 蓋: 口 (半径 0.42) より少し大きく、縁に載せて浮かせる。
-              蓋の縁が胴の肩から張り出して段になり、深度画像に合わせ目が出る */}
-          <mesh position={[0, 1.35, 0]} scale={[1, 0.35, 1]}>
+          {/* 蓋受け: 口 (半径 0.5) の内側を深く下げて、蓋の周りに細い溝を作る
+              (深度画像に合わせ目を出すため)。分割数は胴と同じにして口の縁とつなげる */}
+          <mesh>
+            <latheGeometry args={[TEAPOT_GALLERY_POINTS, radial]} />
+            <GlazeMaterial {...mat} />
+          </mesh>
+          {/* 蓋 */}
+          <mesh position={[0, 1.3, 0]} scale={[1, 0.35, 1]}>
             <sphereGeometry args={[0.45, seg.sphW, seg.sphH]} />
             <GlazeMaterial {...mat} />
           </mesh>
           {/* つまみ */}
-          <mesh position={[0, 1.57, 0]}>
+          <mesh position={[0, 1.52, 0]}>
             <sphereGeometry args={[0.1, lowPoly ? 5 : 16, lowPoly ? 3 : 12]} />
             <GlazeMaterial {...mat} />
           </mesh>

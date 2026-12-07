@@ -1,16 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { GLAZE_COLORS, type GlazeColor } from "@/lib/colors";
 
 const SIZE = 320;
 const CX = SIZE / 2;
 const CY = SIZE / 2;
 const MAX_RADIUS = CX - 18;
-// プレビュー (ツールチップ) の中心を載せる円の半径。円盤の縁のすぐ外に収まる距離
-const TOOLTIP_RADIUS = CX + 58;
-
-type Filter = "all" | "light" | "medium" | "dark";
+// プレビュー (ツールチップ) の中心を載せる円の半径。円盤の縁に少し重なる位置 (docs/1201.pptx)
+const TOOLTIP_RADIUS = CX + 16;
 
 type WheelPoint = {
   color: GlazeColor;
@@ -22,29 +20,15 @@ type WheelPoint = {
   depth: number;
 };
 
-// 明度フィルタは円盤の上下左右に置く（上 = 明るめ、下 = 暗め）
-const FILTERS: Filter[] = ["light", "medium", "dark", "all"];
-
-function matchesFilter(p: WheelPoint, filter: Filter) {
-  if (filter === "all") return true;
-  if (filter === "light") return p.color.hsl.l > 60;
-  if (filter === "medium") return p.color.hsl.l >= 30 && p.color.hsl.l <= 60;
-  if (filter === "dark") return p.color.hsl.l < 30;
-  return true;
-}
-
 export default function ColorWheel({
   selected,
   onSelect,
-  labels,
 }: {
   selected: GlazeColor | null;
   onSelect: (c: GlazeColor) => void;
-  labels: Record<Filter, string>;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
-  const [filter, setFilter] = useState<Filter>("all");
 
   // HSL 二重円錐空間の 3D 座標（明度の両端で半径が 0 に収束する）
   const points = useMemo<WheelPoint[]>(
@@ -142,29 +126,20 @@ export default function ColorWheel({
       const sorted = [...points].sort((a, b) => a.depth - b.depth);
 
       sorted.forEach((p) => {
-        const isFiltered = matchesFilter(p, filter);
+        if (p === selectedPoint || p === hovered) return;
         const t = (p.depth + 130) / 260;
         const depthFactor = Math.max(0.1, Math.min(1.0, t));
-
-        if (isFiltered) {
-          if (p === selectedPoint || p === hovered) return;
-          ctx.beginPath();
-          const size = 1.8 + depthFactor * 2.5;
-          ctx.arc(p.projX, p.projY, size, 0, 2 * Math.PI);
-          ctx.fillStyle = p.color.hex;
-          ctx.fill();
-          ctx.lineWidth = 0.5;
-          ctx.strokeStyle = `rgba(255, 255, 255, ${0.25 + depthFactor * 0.45})`;
-          ctx.stroke();
-        } else {
-          ctx.beginPath();
-          ctx.arc(p.projX, p.projY, 1.5, 0, 2 * Math.PI);
-          ctx.fillStyle = p.color.hex + "10";
-          ctx.fill();
-        }
+        ctx.beginPath();
+        const size = 1.8 + depthFactor * 2.5;
+        ctx.arc(p.projX, p.projY, size, 0, 2 * Math.PI);
+        ctx.fillStyle = p.color.hex;
+        ctx.fill();
+        ctx.lineWidth = 0.5;
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.25 + depthFactor * 0.45})`;
+        ctx.stroke();
       });
 
-      if (hovered && matchesFilter(hovered, filter)) {
+      if (hovered) {
         ctx.beginPath();
         ctx.arc(hovered.projX, hovered.projY, 7, 0, 2 * Math.PI);
         ctx.fillStyle = hovered.color.hex;
@@ -230,7 +205,6 @@ export default function ColorWheel({
       let closest: WheelPoint | null = null;
       let minDist = maxDist;
       points.forEach((p) => {
-        if (!matchesFilter(p, filter)) return;
         const dist = Math.hypot(p.projX - mx, p.projY - my);
         if (dist < minDist) {
           minDist = dist;
@@ -320,7 +294,7 @@ export default function ColorWheel({
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("mouseup", onMouseUp);
     };
-  }, [points, filter, selected, onSelect]);
+  }, [points, selected, onSelect]);
 
   return (
     <div className="color-wheel-wrapper">
@@ -330,16 +304,6 @@ export default function ColorWheel({
         height={SIZE}
         className="color-wheel"
       />
-      {FILTERS.map((f) => (
-        <button
-          key={f}
-          type="button"
-          className={`wheel-filter is-${f} ${filter === f ? "active" : ""}`}
-          onClick={() => setFilter(f)}
-        >
-          {labels[f]}
-        </button>
-      ))}
       <div className="color-tooltip" ref={tooltipRef}>
         <div className="tooltip-swatch" />
         <div className="tooltip-id">-</div>

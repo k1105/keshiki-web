@@ -145,7 +145,8 @@ export const VESSEL_SPECS: Record<ShapeKey, VesselSpec> = {
       [1.0, 0.6],
       [0.95, 0.95],
       [0.7, 1.2],
-      [0.42, 1.3],
+      // 口。蓋 (半径 0.45) の周りに溝が見えるよう、蓋より少し広くしている
+      [0.5, 1.275],
     ],
     smooth: true,
     height: 1.45,

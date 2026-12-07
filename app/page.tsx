@@ -639,7 +639,7 @@ export default function Home() {
                 {activeMode === "visual" && (
                   <div className="tab-panel is-center" role="tabpanel">
                     {/* 色は色相環だけで選ぶ */}
-                    <ColorWheel selected={glaze} onSelect={setGlaze} labels={t.wheelFilters} />
+                    <ColorWheel selected={glaze} onSelect={setGlaze} />
                   </div>
                 )}
 

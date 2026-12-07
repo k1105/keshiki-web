@@ -23,7 +23,7 @@ const FIXED = {
   tryAnother: "Try Another",
   recipe: "Recipe",
   firing: "Firing...",
-  wheelFilters: { all: "All", light: "Light", medium: "Mid", dark: "Dark" },
+  cooling: "Cooling...",
 };
 
 const en = {
