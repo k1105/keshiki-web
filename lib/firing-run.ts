@@ -83,6 +83,8 @@ export type FiringProgress = {
 export type FiringRequest = {
   ui: FiringUiState;
   depthPng: string;
+  /** 選んだ形の名前 (例: "急須")。caps.form が有効なときだけ v5 に送る */
+  form?: string;
   /** 実在レシピで焼く (Step-2B / 2C)。省略時は ui の条件から v5 が選ぶ */
   recipeId?: string;
   /** 3D だけやり直す: 前回の v5 の結果を使い、v5 は呼ばない */
@@ -275,6 +277,7 @@ export async function runFiring(
       const input = buildGenerateInputV5(req.ui, { depth_png: req.depthPng }, {
         recipeId: req.recipeId,
         preview: opts.caps.preview ? DEFAULT_PREVIEW_V5 : undefined,
+        form: opts.caps.form ? req.form : undefined,
       });
       update({ stage: "submitting" });
       const r = await runJob("v5", input, opts, {

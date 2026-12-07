@@ -492,6 +492,7 @@ export default function FiringPanel({
         {
           ui: startUi,
           depthPng,
+          form: shapeLabel(vesselRef.current.shape),
           recipeId,
           resume: resume?.output ? { output: resume.output } : undefined,
         },

@@ -68,6 +68,8 @@ export type GenerateInputV5 = {
   scene?: Scene;
   gen_params?: GenParamsV5;
   preview?: PreviewParamsV5;
+  /** 選んだ形の名前 (例: "急須")。API 側が形に合った言葉で描くのに使う (2026-12-07 岸さん依頼) */
+  form?: string;
 };
 
 // ---- 出力 ----
@@ -271,6 +273,11 @@ export function buildGenerateInputV5(
      * (v5 は知らないキーをエラーにする方針)。呼び出し側で対応可否を見て付ける
      */
     preview?: PreviewParamsV5;
+    /**
+     * 選んだ形の名前 (例: "急須")。省略で送らない。
+     * 本番 endpoint が受け付けることは確認済み (2026-12-07)
+     */
+    form?: string;
   } = {}
 ): GenerateInputV5 {
   const input: GenerateInputV5 = {
@@ -280,5 +287,6 @@ export function buildGenerateInputV5(
     gen_params: { seed: -1, num_images: 1 },
   };
   if (options.preview) input.preview = options.preview;
+  if (options.form) input.form = options.form;
   return input;
 }

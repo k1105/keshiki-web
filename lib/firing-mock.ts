@@ -50,7 +50,7 @@ export type MockOptions = {
 };
 
 // 本物の v5 / 3D が受け付けるキー (これ以外は ValueError)
-const V5_KEYS = ["depth_png", "depth_preset", "glaze", "scene", "gen_params", "preview"];
+const V5_KEYS = ["depth_png", "depth_preset", "glaze", "scene", "gen_params", "preview", "form"];
 const D3_KEYS = ["image", "quality", "seed", "detail"];
 
 const GEN_STEPS = 30;
