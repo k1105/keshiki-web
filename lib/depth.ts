@@ -52,7 +52,7 @@ const CAPTURE_ANGLE_BY_SHAPE: Partial<Record<VesselShape, CaptureAngle>> = {
   haniwa: { yaw: -92, pitch: 8.7 },
   // 皿は俯角を spec の検証済み (約 13°) に収める。25.5° では見込みが中間調の平らな楕円になり
   // (器内 std 27.6)、床の輪と解釈されて、その上に壺が描かれた (docs/1201.pptx)。13° で std 45.6
-  plate: { yaw: -150, pitch: 13, zoom: 0.9 },
+  plate: { yaw: -150, pitch: 25, zoom: 0.8 },
   handbag: { yaw: -112, pitch: 17.5 },
   teapot: { yaw: -150, pitch: 25.5, zoom: 0.7 },
   flower: { yaw: -80, pitch: 16, zoom: 0.8 },
